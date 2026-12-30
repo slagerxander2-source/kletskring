@@ -1,0 +1,35 @@
+name: APK bouwen
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - name: App maken
+        run: |
+          mkdir www
+          cat > www/index.html <<'EOF'
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <body style="font:18px sans-serif;background:#eef6f4;margin:16px 16px 90px">
+          <h2>Kletskring</h2><div id="lijst"></div>
+          <form id="f" style="position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:8px">
+          <input id="t" style="flex:1;min-width:0;font:inherit;padding:10px"><button style="font:inherit">Stuur</button></form>
+          <script>
+          let d=JSON.parse(localStorage.kk||'[]')
+          function teken(){lijst.replaceChildren(...d.map(x=>{const p=document.createElement('p');p.textContent=x;return p}));scrollTo(0,1e9)}
+          f.onsubmit=e=>{e.preventDefault();if(t.value){d.push(t.value);localStorage.kk=JSON.stringify(d);t.value='';teken()}}
+          teken()
+          </script>
+          EOF
+          echo '{"appId":"nl.kletskring.app","appName":"Kletskring","webDir":"www"}' > capacitor.config.json
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/android@7 @capacitor/cli@7
+          npx cap add android
+          cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kletskring-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
